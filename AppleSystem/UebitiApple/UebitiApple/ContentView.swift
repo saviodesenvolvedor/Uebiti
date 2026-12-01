@@ -3,45 +3,192 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var gameCenter: GameCenterManager
+    @StateObject private var session = GameSession()
+    @State private var scene = makeBaseScene()
 
     var body: some View {
         ZStack {
-            SpriteView(scene: makeScene())
+            SpriteView(scene: scene)
                 .ignoresSafeArea()
-
-            VStack {
-                HStack {
-                    Text("Uebiti")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(.white)
-                        .shadow(radius: 2)
-                    Spacer()
-                    Text(gameCenter.isAuthenticated ? "Game Center OK" : "Game Center…")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.9))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(.black.opacity(0.35), in: Capsule())
+                .onAppear {
+                    bindScene()
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
+                .onChange(of: session.levelSeed) { _, _ in
+                    bindScene()
+                }
 
-                Spacer()
-
-                Text("Touch left/right to move · tap jump")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.85))
-                    .padding(.bottom, 12)
+            switch session.phase {
+            case .menu:
+                menuOverlay
+            case .playing:
+                playingHUD
+            case .gameOver:
+                endOverlay(
+                    title: "Game Over",
+                    subtitle: "Score \(session.score) · Maçãs \(session.applesCollected)",
+                    primary: "Tentar de novo",
+                    secondary: "Menu"
+                )
+            case .levelComplete:
+                endOverlay(
+                    title: "Fase completa!",
+                    subtitle: "Score \(session.score) · Maçãs \(session.applesCollected)",
+                    primary: "Jogar de novo",
+                    secondary: "Menu"
+                )
             }
         }
         .statusBarHidden(true)
     }
 
-    private func makeScene() -> SKScene {
-        let scene = GameScene(size: CGSize(width: 750, height: 1334))
-        scene.scaleMode = .aspectFill
+    private var menuOverlay: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Text("Uebiti")
+                .font(.system(size: 48, weight: .black, design: .rounded))
+                .foregroundStyle(.white)
+                .shadow(radius: 6)
+            Text("MVP SpriteKit · toque para jogar")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.9))
+            Text(gameCenter.isAuthenticated ? "Game Center conectado" : "Game Center offline / Simulator")
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.7))
+
+            Button("Jogar") {
+                session.startGame()
+                bindScene()
+            }
+            .buttonStyle(MVPPrimaryButtonStyle())
+
+            Spacer()
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.black.opacity(0.45))
+    }
+
+    private var playingHUD: some View {
+        VStack {
+            HStack {
+                Text("Score \(session.score)")
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(.white)
+                    .shadow(radius: 2)
+                Spacer()
+                Text("Maçãs \(session.applesCollected)")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .shadow(radius: 2)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .safeAreaPadding(.top)
+
+            Spacer()
+
+            HStack(spacing: 18) {
+                holdButton("◀", axis: -1)
+                holdButton("▶", axis: 1)
+                Spacer()
+                Button("Pulo") {
+                    session.requestJump()
+                }
+                .buttonStyle(MVPControlButtonStyle(width: 96, height: 64))
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+            .safeAreaPadding(.bottom)
+        }
+    }
+
+    private func endOverlay(
+        title: String,
+        subtitle: String,
+        primary: String,
+        secondary: String
+    ) -> some View {
+        VStack(spacing: 16) {
+            Text(title)
+                .font(.largeTitle.weight(.bold))
+                .foregroundStyle(.white)
+            Text(subtitle)
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.9))
+            Button(primary) {
+                session.startGame()
+                bindScene()
+            }
+            .buttonStyle(MVPPrimaryButtonStyle())
+            Button(secondary) {
+                session.returnToMenu()
+            }
+            .foregroundStyle(.white)
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.black.opacity(0.55))
+    }
+
+    private func holdButton(_ title: String, axis: CGFloat) -> some View {
+        Text(title)
+            .frame(width: 72, height: 64)
+            .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .foregroundStyle(.white)
+            .font(.title.weight(.bold))
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        session.moveAxis = axis
+                    }
+                    .onEnded { _ in
+                        if session.moveAxis == axis {
+                            session.moveAxis = 0
+                        }
+                    }
+            )
+    }
+
+    private func bindScene() {
         scene.gameCenter = gameCenter
+        scene.session = session
+        scene.scaleMode = .resizeFill
+    }
+
+    private static func makeBaseScene() -> GameScene {
+        let scene = GameScene(size: CGSize(width: 390, height: 844))
+        scene.scaleMode = .resizeFill
         return scene
+    }
+}
+
+private struct MVPPrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline.weight(.bold))
+            .foregroundStyle(.black)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 14)
+            .background(
+                Color(red: 0.98, green: 0.78, blue: 0.28).opacity(configuration.isPressed ? 0.75 : 1),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
+    }
+}
+
+private struct MVPControlButtonStyle: ButtonStyle {
+    var width: CGFloat
+    var height: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline.weight(.bold))
+            .foregroundStyle(.white)
+            .frame(width: width, height: height)
+            .background(
+                Color.white.opacity(configuration.isPressed ? 0.28 : 0.18),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
     }
 }
 

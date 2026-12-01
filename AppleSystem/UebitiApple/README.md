@@ -1,6 +1,6 @@
 # UebitiApple
 
-Scaffold iOS do Uebiti (SwiftUI + SpriteKit + Game Center).
+App iOS nativo do Uebiti (SwiftUI + SpriteKit + Game Center).
 
 ## Abrir no Xcode
 
@@ -8,23 +8,30 @@ Scaffold iOS do Uebiti (SwiftUI + SpriteKit + Game Center).
 open AppleSystem/UebitiApple/UebitiApple.xcodeproj
 ```
 
-Ou no Finder: `AppleSystem/UebitiApple/UebitiApple.xcodeproj`.
-
 ## Depois de abrir
 
-1. Selecione o target **UebitiApple**.
-2. Em **Signing & Capabilities**, escolha seu **Team** (Apple ID / Developer Program).
-3. Confirme o Bundle ID: `com.jrcarreiro.uebiti`.
-4. Confirme a capability **Game Center** (já no entitlements).
-5. Rode no **Simulator** (iPhone) ou device.
+1. Target **UebitiApple** → **Signing & Capabilities** → escolha seu **Team**.
+2. Bundle ID: `com.jrcarreiro.uebiti`.
+3. Capability **Game Center** já está no entitlements (`DEVELOPMENT_TEAM` vazio de propósito).
+4. Rode no **Simulator** (iPhone).
 
-## O que já vem
+## MVP jogável (esta branch)
 
-- App SwiftUI com `SpriteView`
-- Cena mínima jogável (mover / pular / score stub)
-- `GameCenterManager` (auth + submit de high score)
-- Entitlement `com.apple.developer.game-center`
+- Menu → Jogar
+- Controles touch: ◀ ▶ + Pulo (safe area)
+- Fase piloto: plataformas, 6 maçãs, 1 inimigo (stomp), GOAL no fim
+- Score / game over / fase completa
+- Submit de high score via Game Center quando autenticado (`uebiti_high_score`)
+
+## Build Simulator
+
+```bash
+xcodebuild -project AppleSystem/UebitiApple/UebitiApple.xcodeproj \
+  -scheme UebitiApple \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -quiet build
+```
 
 ## Próximo
 
-Portar fases/assets do Unity e configurar leaderboard/achievements no App Store Connect / GameKit Bundle.
+Portar mais fases/assets do Unity; leaderboards/achievements no App Store Connect.
