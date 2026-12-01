@@ -142,6 +142,7 @@ public class player : MonoBehaviour
         {
             Debug.Log("tocou o espinho!");
             moveSpeed = 0;
+            GameController.instance.ShowGameOver();
             Destroy(gameObject);
         }
 
