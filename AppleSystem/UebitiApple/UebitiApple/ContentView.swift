@@ -1,5 +1,6 @@
 import SpriteKit
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var gameCenter: GameCenterManager
@@ -11,6 +12,7 @@ struct ContentView: View {
             SpriteView(scene: scene)
                 .ignoresSafeArea()
                 .onAppear {
+                    forceLandscape()
                     bindScene()
                 }
                 .onChange(of: session.levelSeed) { _, _ in
@@ -39,6 +41,18 @@ struct ContentView: View {
             }
         }
         .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
+    }
+
+    /// Asks the window scene to present in landscape as soon as the game UI appears.
+    private func forceLandscape() {
+        guard let windowScene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first
+        else { return }
+
+        windowScene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape)) { _ in }
+        windowScene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
     }
 
     private var menuOverlay: some View {
@@ -156,7 +170,8 @@ struct ContentView: View {
     }
 
     private static func makeBaseScene() -> GameScene {
-        let scene = GameScene(size: CGSize(width: 390, height: 844))
+        // Landscape baseline (iPhone logical points); SpriteView uses .resizeFill.
+        let scene = GameScene(size: CGSize(width: 844, height: 390))
         scene.scaleMode = .resizeFill
         return scene
     }

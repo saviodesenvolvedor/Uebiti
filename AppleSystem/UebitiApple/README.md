@@ -18,6 +18,7 @@ open AppleSystem/UebitiApple/UebitiApple.xcodeproj
 ## MVP jogável (esta branch)
 
 - Menu → Jogar
+- **Landscape only** — gira automaticamente ao iniciar (iPhone/iPad)
 - Controles touch: ◀ ▶ + Pulo (safe area)
 - Fase piloto: plataformas, 6 maçãs, 1 inimigo (stomp), GOAL no fim
 - Texturas Pixel Adventure (Ninja Frog / Apple / AngryPig / terrain) via Asset Catalog
