@@ -9,15 +9,24 @@ final class GameCenterManager: ObservableObject {
     @Published private(set) var isAuthenticated = false
     @Published private(set) var localPlayerName: String?
 
+    /// Apple may invoke `authenticateHandler` more than once; resume the continuation at most once.
+    private var authContinuation: CheckedContinuation<Void, Error>?
+
     func authenticate() async {
+        // Already signed in — skip wrapping another continuation.
+        if GKLocalPlayer.local.isAuthenticated {
+            isAuthenticated = true
+            localPlayerName = GKLocalPlayer.local.displayName
+            return
+        }
+
         do {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                GKLocalPlayer.local.authenticateHandler = { _, error in
-                    if let error {
-                        continuation.resume(throwing: error)
-                        return
+                authContinuation = continuation
+                GKLocalPlayer.local.authenticateHandler = { [weak self] _, error in
+                    Task { @MainActor in
+                        self?.finishAuthentication(error: error)
                     }
-                    continuation.resume()
                 }
             }
             isAuthenticated = GKLocalPlayer.local.isAuthenticated
@@ -28,6 +37,21 @@ final class GameCenterManager: ObservableObject {
             #if DEBUG
             print("Game Center auth failed: \(error.localizedDescription)")
             #endif
+        }
+    }
+
+    private func finishAuthentication(error: Error?) {
+        guard let continuation = authContinuation else {
+            // Later handler callbacks: refresh published state only.
+            isAuthenticated = GKLocalPlayer.local.isAuthenticated
+            localPlayerName = isAuthenticated ? GKLocalPlayer.local.displayName : nil
+            return
+        }
+        authContinuation = nil
+        if let error {
+            continuation.resume(throwing: error)
+        } else {
+            continuation.resume()
         }
     }
 

@@ -4,8 +4,11 @@ import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var gameCenter: GameCenterManager
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var session = GameSession()
     @State private var scene = makeBaseScene()
+    /// True while SpriteKit is paused due to app inactive/background during play.
+    @State private var isLifecyclePaused = false
 
     var body: some View {
         GeometryReader { geo in
@@ -30,26 +33,37 @@ struct ContentView: View {
                 case .menu:
                     menuOverlay
                 case .playing:
-                    playingHUD
+                    if isLifecyclePaused {
+                        pauseOverlay
+                    } else {
+                        playingHUD
+                    }
                 case .gameOver:
                     endOverlay(
                         title: "Game Over",
                         subtitle: "Score \(session.score) · Maçãs \(session.applesCollected)",
                         primary: "Tentar de novo",
-                        secondary: "Menu"
+                        primaryHint: "Reinicia a fase com score zerado",
+                        secondary: "Menu",
+                        secondaryHint: "Volta ao menu principal"
                     )
                 case .levelComplete:
                     endOverlay(
                         title: "Fase completa!",
                         subtitle: "Score \(session.score) · Maçãs \(session.applesCollected)",
                         primary: "Jogar de novo",
-                        secondary: "Menu"
+                        primaryHint: "Reinicia a fase com score zerado",
+                        secondary: "Menu",
+                        secondaryHint: "Volta ao menu principal"
                     )
                 }
             }
         }
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
+        .onChange(of: scenePhase) { _, newPhase in
+            handleScenePhase(newPhase)
+        }
     }
 
     /// Always width ≥ height so physics/layout stay landscape even during rotation transitions.
@@ -81,6 +95,31 @@ struct ContentView: View {
         windowScene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
     }
 
+    private func handleScenePhase(_ phase: ScenePhase) {
+        switch phase {
+        case .active:
+            // Keep paused until the player taps Continuar (avoids surprise input).
+            break
+        case .inactive, .background:
+            pauseForLifecycleIfPlaying()
+        @unknown default:
+            pauseForLifecycleIfPlaying()
+        }
+    }
+
+    private func pauseForLifecycleIfPlaying() {
+        guard session.phase == .playing else { return }
+        session.moveAxis = 0
+        session.jumpRequested = false
+        scene.isPaused = true
+        isLifecyclePaused = true
+    }
+
+    private func resumeFromLifecyclePause() {
+        isLifecyclePaused = false
+        scene.isPaused = false
+    }
+
     private var menuOverlay: some View {
         VStack(spacing: 20) {
             Spacer()
@@ -96,10 +135,14 @@ struct ContentView: View {
                 .foregroundStyle(.white.opacity(0.7))
 
             Button("Jogar") {
+                isLifecyclePaused = false
+                scene.isPaused = false
                 session.startGame()
                 bindScene()
             }
             .buttonStyle(MVPPrimaryButtonStyle())
+            .accessibilityLabel("Jogar")
+            .accessibilityHint("Inicia a fase piloto do Uebiti")
 
             Spacer()
         }
@@ -115,11 +158,13 @@ struct ContentView: View {
                     .font(.headline.monospacedDigit())
                     .foregroundStyle(.white)
                     .shadow(radius: 2)
+                    .accessibilityLabel("Pontuação \(session.score)")
                 Spacer()
                 Text("Maçãs \(session.applesCollected)")
                     .font(.headline)
                     .foregroundStyle(.white)
                     .shadow(radius: 2)
+                    .accessibilityLabel("Maçãs coletadas \(session.applesCollected)")
             }
             .padding(.horizontal, 20)
             .padding(.top, 12)
@@ -128,13 +173,15 @@ struct ContentView: View {
             Spacer()
 
             HStack(spacing: 18) {
-                holdButton("◀", axis: -1)
-                holdButton("▶", axis: 1)
+                holdButton("◀", axis: -1, accessibilityLabel: "Mover para a esquerda", accessibilityHint: "Segure para andar à esquerda")
+                holdButton("▶", axis: 1, accessibilityLabel: "Mover para a direita", accessibilityHint: "Segure para andar à direita")
                 Spacer()
                 Button("Pulo") {
                     session.requestJump()
                 }
                 .buttonStyle(MVPControlButtonStyle(width: 96, height: 64))
+                .accessibilityLabel("Pular")
+                .accessibilityHint("Faz o personagem pular")
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
@@ -142,11 +189,33 @@ struct ContentView: View {
         }
     }
 
+    private var pauseOverlay: some View {
+        VStack(spacing: 16) {
+            Text("Pausado")
+                .font(.largeTitle.weight(.bold))
+                .foregroundStyle(.white)
+            Text("O jogo foi pausado ao sair do app.")
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.9))
+            Button("Continuar") {
+                resumeFromLifecyclePause()
+            }
+            .buttonStyle(MVPPrimaryButtonStyle())
+            .accessibilityLabel("Continuar")
+            .accessibilityHint("Retoma a partida pausada")
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.black.opacity(0.55))
+    }
+
     private func endOverlay(
         title: String,
         subtitle: String,
         primary: String,
-        secondary: String
+        primaryHint: String,
+        secondary: String,
+        secondaryHint: String
     ) -> some View {
         VStack(spacing: 16) {
             Text(title)
@@ -156,21 +225,34 @@ struct ContentView: View {
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.9))
             Button(primary) {
+                isLifecyclePaused = false
+                scene.isPaused = false
                 session.startGame()
                 bindScene()
             }
             .buttonStyle(MVPPrimaryButtonStyle())
+            .accessibilityLabel(primary)
+            .accessibilityHint(primaryHint)
             Button(secondary) {
+                isLifecyclePaused = false
+                scene.isPaused = false
                 session.returnToMenu()
             }
             .foregroundStyle(.white)
+            .accessibilityLabel(secondary)
+            .accessibilityHint(secondaryHint)
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.black.opacity(0.55))
     }
 
-    private func holdButton(_ title: String, axis: CGFloat) -> some View {
+    private func holdButton(
+        _ title: String,
+        axis: CGFloat,
+        accessibilityLabel: String,
+        accessibilityHint: String
+    ) -> some View {
         Text(title)
             .frame(width: 72, height: 64)
             .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -187,6 +269,10 @@ struct ContentView: View {
                         }
                     }
             )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityLabel)
+            .accessibilityHint(accessibilityHint)
+            .accessibilityAddTraits(.isButton)
     }
 
     private func bindScene() {

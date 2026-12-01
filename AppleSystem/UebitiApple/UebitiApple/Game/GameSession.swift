@@ -2,7 +2,8 @@ import Combine
 import Foundation
 
 /// Shared UI ↔ SpriteKit state for the MVP playable loop.
-/// Control fields are read from the SpriteKit update loop; phase/score drive SwiftUI.
+/// Marked `@MainActor` because SwiftUI owns the object and SKView runs on the main thread.
+@MainActor
 final class GameSession: ObservableObject {
     enum Phase: Equatable {
         case menu

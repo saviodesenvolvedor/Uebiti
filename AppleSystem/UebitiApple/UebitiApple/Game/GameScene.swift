@@ -252,10 +252,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         }
         node.name = "enemy"
         node.position = CGPoint(x: 1100, y: 90)
-        node.userData = NSMutableDictionary()
-        node.userData?["dir"] = CGFloat(1)
-        node.userData?["minX"] = CGFloat(980)
-        node.userData?["maxX"] = CGFloat(1220)
+        EnemyPatrol.write(dir: 1, minX: 980, maxX: 1220, to: node)
 
         node.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: 40, height: 32))
         node.physicsBody?.allowsRotation = false
@@ -342,16 +339,16 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
     private func updateEnemyPatrol() {
         guard let enemy, let body = enemy.physicsBody else { return }
-        let dir = (enemy.userData?["dir"] as? CGFloat) ?? 1
-        let minX = (enemy.userData?["minX"] as? CGFloat) ?? 900
-        let maxX = (enemy.userData?["maxX"] as? CGFloat) ?? 1200
-        body.velocity.dx = dir * 90
-        enemy.xScale = abs(enemy.xScale) * (dir >= 0 ? -1 : 1)
+        var patrol = EnemyPatrol.read(from: enemy)
+        body.velocity.dx = patrol.dir * 90
+        enemy.xScale = abs(enemy.xScale) * (patrol.dir >= 0 ? -1 : 1)
 
-        if enemy.position.x <= minX {
-            enemy.userData?["dir"] = CGFloat(1)
-        } else if enemy.position.x >= maxX {
-            enemy.userData?["dir"] = CGFloat(-1)
+        if enemy.position.x <= patrol.minX {
+            patrol.dir = 1
+            EnemyPatrol.write(patrol, to: enemy)
+        } else if enemy.position.x >= patrol.maxX {
+            patrol.dir = -1
+            EnemyPatrol.write(patrol, to: enemy)
         }
     }
 
@@ -400,15 +397,19 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func resolveEnemyContact(_ contact: SKPhysicsContact) {
-        guard let player, let enemyBody = (contact.bodyA.categoryBitMask == Category.enemy ? contact.bodyA : contact.bodyB).node else {
+        guard
+            let player,
+            let playerBody = player.physicsBody,
+            let enemyBody = (contact.bodyA.categoryBitMask == Category.enemy ? contact.bodyA : contact.bodyB).node
+        else {
             return
         }
 
-        let stomp = player.physicsBody!.velocity.dy < -40 && player.position.y > enemyBody.position.y + 10
+        let stomp = playerBody.velocity.dy < -40 && player.position.y > enemyBody.position.y + 10
         if stomp {
             enemyBody.removeFromParent()
             enemy = nil
-            player.physicsBody?.velocity.dy = 280
+            playerBody.velocity.dy = 280
             session?.addStompScore(25)
         } else {
             failLevel()
@@ -434,5 +435,37 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         Task { @MainActor in
             await gameCenter?.submitHighScore(points)
         }
+    }
+}
+
+/// Typed view over SpriteKit `userData` for enemy patrol (avoids raw dictionary casts at call sites).
+private struct EnemyPatrol {
+    var dir: CGFloat
+    var minX: CGFloat
+    var maxX: CGFloat
+
+    private static let dirKey = "dir"
+    private static let minXKey = "minX"
+    private static let maxXKey = "maxX"
+
+    static func write(_ patrol: EnemyPatrol, to node: SKNode) {
+        write(dir: patrol.dir, minX: patrol.minX, maxX: patrol.maxX, to: node)
+    }
+
+    static func write(dir: CGFloat, minX: CGFloat, maxX: CGFloat, to node: SKNode) {
+        let data = node.userData ?? NSMutableDictionary()
+        data[dirKey] = dir
+        data[minXKey] = minX
+        data[maxXKey] = maxX
+        node.userData = data
+    }
+
+    static func read(from node: SKNode) -> EnemyPatrol {
+        let data = node.userData
+        return EnemyPatrol(
+            dir: (data?[dirKey] as? CGFloat) ?? 1,
+            minX: (data?[minXKey] as? CGFloat) ?? 900,
+            maxX: (data?[maxXKey] as? CGFloat) ?? 1200
+        )
     }
 }
