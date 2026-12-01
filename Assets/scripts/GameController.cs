@@ -26,6 +26,8 @@ public class GameController : MonoBehaviour
     {
         instance = this;
         Time.timeScale = 1f;
+        totalScore = 0;
+        UpScoretxt();
         //save = false;
         //totalScore = PlayerPrefs.GetInt("record");
 
