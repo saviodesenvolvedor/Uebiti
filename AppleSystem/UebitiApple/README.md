@@ -24,8 +24,10 @@ open AppleSystem/UebitiApple/UebitiApple.xcodeproj
 - Texturas Pixel Adventure (Ninja Frog / Apple / AngryPig / terrain) via Asset Catalog
 - Score / game over / fase completa
 - Submit de high score via Game Center quando autenticado (`uebiti_high_score`)
+- Achievement IDs stub no código (`uebiti_achieve_level_*`, `uebiti_achieve_apples_*`) — criar os mesmos IDs no ASC antes de reportar
+- App Icon 1024: placeholder original em `Assets.xcassets/AppIcon.appiconset/` (não usa arte de packs)
 
-Fontes PNG: [`../GameAssets/`](../GameAssets/) (subset; **licença Incerto** — só testes locais).
+Fontes PNG de gameplay: [`../GameAssets/`](../GameAssets/) (subset Pixel Adventure 1/2). itch anuncia CC0; **LICENSE ainda não vendored** — só testes locais até `ThirdPartyLicenses/` (ver README lá).
 
 ## Build Simulator
 
@@ -38,4 +40,4 @@ xcodebuild -project AppleSystem/UebitiApple/UebitiApple.xcodeproj \
 
 ## Próximo
 
-Mais frames/fases; leaderboards/achievements no App Store Connect; confirmar licenças antes de App Store.
+Mais frames/fases; configurar leaderboard/achievements no App Store Connect (checklist no Project store); vendorar evidência CC0 do Pixel Frog antes de App Store; trocar App Icon placeholder por arte final se necessário.

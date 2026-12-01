@@ -4,7 +4,25 @@ import GameKit
 
 @MainActor
 final class GameCenterManager: ObservableObject {
+    /// Must match the leaderboard ID created in App Store Connect.
     static let highScoreLeaderboardID = "uebiti_high_score"
+
+    /// Stub achievement IDs for ASC parity. Do not call `GKAchievement.report`
+    /// until these exist in App Store Connect (see Project docs/game-center-asc-checklist.md).
+    enum AchievementID {
+        static let level1 = "uebiti_achieve_level_1"
+        static let level10 = "uebiti_achieve_level_10"
+        static let level25 = "uebiti_achieve_level_25"
+        static let level50 = "uebiti_achieve_level_50"
+        static let apples10 = "uebiti_achieve_apples_10"
+        static let apples50 = "uebiti_achieve_apples_50"
+        static let apples100 = "uebiti_achieve_apples_100"
+
+        static let all: [String] = [
+            level1, level10, level25, level50,
+            apples10, apples50, apples100
+        ]
+    }
 
     @Published private(set) var isAuthenticated = false
     @Published private(set) var localPlayerName: String?
