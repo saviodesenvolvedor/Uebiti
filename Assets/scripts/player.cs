@@ -142,6 +142,7 @@ public class player : MonoBehaviour
         {
             Debug.Log("tocou o espinho!");
             moveSpeed = 0;
+            GameController.instance.ShowGameOver();
             Destroy(gameObject);
         }
 
@@ -163,10 +164,10 @@ public class player : MonoBehaviour
 
     void OnCollisionExit2D(Collision2D collision)
     {
-           // if(collision.transform.tag == "Plataforma")
-          //  {
-           //      transform.parent = null;
-          //  }     
+            if(collision.transform.tag == "Plataforma")
+            {
+                 transform.parent = null;
+            }
 
             if(collision.gameObject.layer == 3 || collision.gameObject.tag == "Plataforma")
             {

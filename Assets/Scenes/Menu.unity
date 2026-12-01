@@ -1447,8 +1447,9 @@ GameObject:
   - component: {fileID: 1382910282}
   - component: {fileID: 1382910281}
   - component: {fileID: 1382910280}
+  - component: {fileID: 1382910283}
   m_Layer: 5
-  m_Name: btnlevel
+  m_Name: btncontinuar
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1517,7 +1518,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1382910281}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1382910283}
+        m_TargetAssemblyTypeName: levleManager, Assembly-CSharp
+        m_MethodName: calllevels
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1382910281
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1538,7 +1551,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 00666e1ce2c418d4f8c6f37639e2907b, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 8cc14ed9711cf07468d8692a3f5f44e1, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1556,6 +1569,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1382910278}
   m_CullTransparentMesh: 1
+--- !u!114 &1382910283
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1382910278}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5afb1146ce4387c4083759491b4cba9e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1384004484
 GameObject:
   m_ObjectHideFlags: 0
@@ -1653,7 +1678,6 @@ GameObject:
   - component: {fileID: 1392561911}
   - component: {fileID: 1392561910}
   - component: {fileID: 1392561909}
-  - component: {fileID: 1392561912}
   m_Layer: 5
   m_Name: btnplay
   m_TagString: Untagged
@@ -1725,9 +1749,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1392561912}
-        m_TargetAssemblyTypeName: levleManager, Assembly-CSharp
-        m_MethodName: calllevels
+      - m_Target: {fileID: 2118562129}
+        m_TargetAssemblyTypeName: MenuPrincipalManager, Assembly-CSharp
+        m_MethodName: jogar
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -1775,18 +1799,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1392561907}
   m_CullTransparentMesh: 1
---- !u!114 &1392561912
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1392561907}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5afb1146ce4387c4083759491b4cba9e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &1450577342
 GameObject:
   m_ObjectHideFlags: 0
