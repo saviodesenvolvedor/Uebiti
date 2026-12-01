@@ -18,6 +18,9 @@ public class MenuPrincipalManager : MonoBehaviour
 
     public void jogar()
     {
+        // New Game: zera progresso e começa na primeira fase ("game").
+        PlayerPrefs.SetInt("faseAtual", 0);
+        PlayerPrefs.Save();
         SceneManager.LoadScene("game");
     }
 
