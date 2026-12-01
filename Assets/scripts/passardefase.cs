@@ -27,11 +27,10 @@ public class passardefase : MonoBehaviour
             if (GameController.instance.totalScore >= totalNext)
             {
                 telaNext.SetActive(true);
+                PlayerPrefs.SetInt("faseAtual", SceneManager.GetActiveScene().buildIndex);
+                //GameController.save = true;
             }
-            
         }
-        PlayerPrefs.SetInt("faseAtual", SceneManager.GetActiveScene().buildIndex);
-        //GameController.save = true;
     }
 
      public void NextGame(string lvlname)
