@@ -21,6 +21,9 @@ public class spawner : MonoBehaviour
         {
             nextSpawn = Time.time + spawnRate;
 
+            if (enemy == null)
+                return;
+
             Instantiate(enemy, transform.position, enemy.transform.rotation);
         }
     }

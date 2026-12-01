@@ -44,5 +44,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f5b7f87683ed4a4b8618819ff12c813, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  enemy: {fileID: 0}
+  enemy: {fileID: 4192826027438810114, guid: 3466451d08261a04ca4ce349c268b8cc, type: 3}
   spawnRate: 1
