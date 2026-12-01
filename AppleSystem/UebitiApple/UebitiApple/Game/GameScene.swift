@@ -2,6 +2,7 @@ import SpriteKit
 import UIKit
 
 /// Playable MVP level: walk / jump / collect apples / stomp enemy / reach goal.
+/// Uses curated Pixel Adventure textures from `Assets.xcassets` (see `AppleSystem/GameAssets`).
 final class GameScene: SKScene, SKPhysicsContactDelegate {
     weak var gameCenter: GameCenterManager?
     weak var session: GameSession?
@@ -15,19 +16,53 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private var worldNode: SKNode!
-    private var player: SKShapeNode!
+    private var player: SKSpriteNode!
     private var cameraNode: SKCameraNode!
-    private var enemy: SKShapeNode?
+    private var enemy: SKSpriteNode?
     private var groundedContacts = 0
     private var isDead = false
     private var didFinish = false
     private var lastSeed = -1
+    private var facingRight = true
+    private var playerAnimKey = ""
     private let playerSpeed: CGFloat = 260
     private let jumpImpulse = CGVector(dx: 0, dy: 520)
     private let levelWidth: CGFloat = 2200
 
+    private let playerFrame = CGSize(width: 32, height: 32)
+    private let enemyFrame = CGSize(width: 36, height: 30)
+    private let appleFrame = CGSize(width: 32, height: 32)
+
+    private lazy var playerIdleFrames: [SKTexture] = {
+        guard let sheet = SpriteSheet.texture(named: "PlayerIdle") else { return [] }
+        return SpriteSheet.frames(from: sheet, frameSize: playerFrame)
+    }()
+
+    private lazy var playerRunFrames: [SKTexture] = {
+        guard let sheet = SpriteSheet.texture(named: "PlayerRun") else { return [] }
+        return SpriteSheet.frames(from: sheet, frameSize: playerFrame)
+    }()
+
+    private lazy var playerJumpTexture: SKTexture? = SpriteSheet.texture(named: "PlayerJump")
+    private lazy var playerFallTexture: SKTexture? = SpriteSheet.texture(named: "PlayerFall")
+
+    private lazy var appleFrames: [SKTexture] = {
+        guard let sheet = SpriteSheet.texture(named: "Apple") else { return [] }
+        return SpriteSheet.frames(from: sheet, frameSize: appleFrame)
+    }()
+
+    private lazy var enemyWalkFrames: [SKTexture] = {
+        guard let sheet = SpriteSheet.texture(named: "EnemyWalk") else { return [] }
+        return SpriteSheet.frames(from: sheet, frameSize: enemyFrame)
+    }()
+
+    private lazy var enemyIdleFrames: [SKTexture] = {
+        guard let sheet = SpriteSheet.texture(named: "EnemyIdle") else { return [] }
+        return SpriteSheet.frames(from: sheet, frameSize: enemyFrame)
+    }()
+
     override func didMove(to view: SKView) {
-        backgroundColor = SKColor(red: 0.12, green: 0.18, blue: 0.28, alpha: 1)
+        backgroundColor = SKColor(red: 0.45, green: 0.72, blue: 0.95, alpha: 1)
         physicsWorld.gravity = CGVector(dx: 0, dy: -14)
         physicsWorld.contactDelegate = self
         anchorPoint = CGPoint(x: 0.5, y: 0.5)
@@ -56,6 +91,8 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         let maxX = levelWidth - 40
         player.position.x = min(max(player.position.x, minX), maxX)
 
+        updatePlayerAnimation(axis: axis)
+
         let camX = min(max(player.position.x, size.width / 2), levelWidth - size.width / 2)
         cameraNode.position = CGPoint(x: camX, y: size.height / 2)
 
@@ -75,6 +112,8 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         isDead = false
         didFinish = false
         groundedContacts = 0
+        facingRight = true
+        playerAnimKey = ""
 
         worldNode?.removeFromParent()
         worldNode = SKNode()
@@ -92,19 +131,30 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func buildBackground() {
-        let sky = SKShapeNode(rectOf: CGSize(width: levelWidth + 400, height: size.height + 200))
-        sky.fillColor = SKColor(red: 0.16, green: 0.24, blue: 0.38, alpha: 1)
-        sky.strokeColor = .clear
-        sky.position = CGPoint(x: levelWidth / 2, y: size.height / 2)
-        sky.zPosition = -10
-        worldNode.addChild(sky)
+        if let sky = SpriteSheet.texture(named: "BackSky") {
+            let node = SKSpriteNode(texture: sky, size: CGSize(width: levelWidth + 400, height: size.height + 200))
+            node.position = CGPoint(x: levelWidth / 2, y: size.height / 2)
+            node.zPosition = -20
+            worldNode.addChild(node)
+        } else if let tile = SpriteSheet.texture(named: "SkyBlue") {
+            let node = SKSpriteNode(texture: tile, size: CGSize(width: levelWidth + 400, height: size.height + 200))
+            node.position = CGPoint(x: levelWidth / 2, y: size.height / 2)
+            node.zPosition = -20
+            worldNode.addChild(node)
+        } else {
+            let sky = SKShapeNode(rectOf: CGSize(width: levelWidth + 400, height: size.height + 200))
+            sky.fillColor = SKColor(red: 0.45, green: 0.72, blue: 0.95, alpha: 1)
+            sky.strokeColor = .clear
+            sky.position = CGPoint(x: levelWidth / 2, y: size.height / 2)
+            sky.zPosition = -20
+            worldNode.addChild(sky)
+        }
     }
 
     private func buildGroundAndPlatforms() {
         addSolid(
             size: CGSize(width: levelWidth, height: 48),
-            at: CGPoint(x: levelWidth / 2, y: 40),
-            color: SKColor(red: 0.28, green: 0.58, blue: 0.36, alpha: 1)
+            at: CGPoint(x: levelWidth / 2, y: 40)
         )
 
         let platforms: [(CGSize, CGPoint)] = [
@@ -116,18 +166,18 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         ]
 
         for (platformSize, point) in platforms {
-            addSolid(
-                size: platformSize,
-                at: point,
-                color: SKColor(red: 0.35, green: 0.45, blue: 0.55, alpha: 1)
-            )
+            addSolid(size: platformSize, at: point)
         }
     }
 
-    private func addSolid(size: CGSize, at position: CGPoint, color: SKColor) {
-        let node = SKShapeNode(rectOf: size, cornerRadius: 6)
-        node.fillColor = color
-        node.strokeColor = .clear
+    private func addSolid(size: CGSize, at position: CGPoint) {
+        let texture = SpriteSheet.texture(named: "TileGrass") ?? SpriteSheet.texture(named: "TileDirt")
+        let node: SKSpriteNode
+        if let texture {
+            node = SKSpriteNode(texture: texture, size: size)
+        } else {
+            node = SKSpriteNode(color: SKColor(red: 0.28, green: 0.58, blue: 0.36, alpha: 1), size: size)
+        }
         node.position = position
         node.physicsBody = SKPhysicsBody(rectangleOf: size)
         node.physicsBody?.isDynamic = false
@@ -148,13 +198,18 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             CGPoint(x: 900, y: 100),
         ]
 
+        let displaySize = CGSize(width: 36, height: 36)
         for spot in spots {
-            let apple = SKShapeNode(circleOfRadius: 12)
+            let apple: SKSpriteNode
+            if let first = appleFrames.first {
+                apple = SKSpriteNode(texture: first, size: displaySize)
+                SpriteSheet.animate(apple, textures: appleFrames, timePerFrame: 0.08, key: "spin")
+            } else {
+                apple = SKSpriteNode(color: SKColor(red: 0.90, green: 0.22, blue: 0.25, alpha: 1), size: displaySize)
+            }
             apple.name = "apple"
-            apple.fillColor = SKColor(red: 0.90, green: 0.22, blue: 0.25, alpha: 1)
-            apple.strokeColor = .clear
             apple.position = spot
-            apple.physicsBody = SKPhysicsBody(circleOfRadius: 12)
+            apple.physicsBody = SKPhysicsBody(circleOfRadius: displaySize.width * 0.35)
             apple.physicsBody?.isDynamic = false
             apple.physicsBody?.categoryBitMask = Category.apple
             apple.physicsBody?.collisionBitMask = 0
@@ -164,17 +219,23 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func buildEnemy() {
-        let node = SKShapeNode(rectOf: CGSize(width: 40, height: 36), cornerRadius: 4)
+        let displaySize = CGSize(width: 48, height: 40)
+        let frames = enemyWalkFrames.isEmpty ? enemyIdleFrames : enemyWalkFrames
+        let node: SKSpriteNode
+        if let first = frames.first {
+            node = SKSpriteNode(texture: first, size: displaySize)
+            SpriteSheet.animate(node, textures: frames, timePerFrame: 0.1, key: "walk")
+        } else {
+            node = SKSpriteNode(color: SKColor(red: 0.55, green: 0.20, blue: 0.65, alpha: 1), size: displaySize)
+        }
         node.name = "enemy"
-        node.fillColor = SKColor(red: 0.55, green: 0.20, blue: 0.65, alpha: 1)
-        node.strokeColor = .clear
         node.position = CGPoint(x: 1100, y: 90)
         node.userData = NSMutableDictionary()
         node.userData?["dir"] = CGFloat(1)
         node.userData?["minX"] = CGFloat(980)
         node.userData?["maxX"] = CGFloat(1220)
 
-        node.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: 40, height: 36))
+        node.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: 40, height: 32))
         node.physicsBody?.allowsRotation = false
         node.physicsBody?.restitution = 0
         node.physicsBody?.friction = 0
@@ -186,12 +247,10 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func buildGoal() {
-        let flag = SKShapeNode(rectOf: CGSize(width: 28, height: 90), cornerRadius: 4)
+        let flag = SKSpriteNode(color: SKColor(red: 0.95, green: 0.85, blue: 0.25, alpha: 1), size: CGSize(width: 28, height: 90))
         flag.name = "goal"
-        flag.fillColor = SKColor(red: 0.95, green: 0.85, blue: 0.25, alpha: 1)
-        flag.strokeColor = .clear
         flag.position = CGPoint(x: 2050, y: 110)
-        flag.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: 28, height: 90))
+        flag.physicsBody = SKPhysicsBody(rectangleOf: flag.size)
         flag.physicsBody?.isDynamic = false
         flag.physicsBody?.categoryBitMask = Category.goal
         flag.physicsBody?.collisionBitMask = 0
@@ -207,13 +266,18 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func buildPlayer() {
-        let node = SKShapeNode(rectOf: CGSize(width: 34, height: 46), cornerRadius: 6)
+        let displaySize = CGSize(width: 42, height: 42)
+        let node: SKSpriteNode
+        if let first = playerIdleFrames.first {
+            node = SKSpriteNode(texture: first, size: displaySize)
+            SpriteSheet.animate(node, textures: playerIdleFrames, timePerFrame: 0.12, key: "anim")
+        } else {
+            node = SKSpriteNode(color: SKColor(red: 0.95, green: 0.55, blue: 0.20, alpha: 1), size: displaySize)
+        }
         node.name = "player"
-        node.fillColor = SKColor(red: 0.95, green: 0.55, blue: 0.20, alpha: 1)
-        node.strokeColor = .clear
         node.position = CGPoint(x: 120, y: 120)
         node.zPosition = 5
-        node.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: 34, height: 46))
+        node.physicsBody = SKPhysicsBody(rectangleOf: CGSize(width: 28, height: 36))
         node.physicsBody?.allowsRotation = false
         node.physicsBody?.restitution = 0
         node.physicsBody?.friction = 0.15
@@ -224,12 +288,43 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         player = node
     }
 
+    private func updatePlayerAnimation(axis: CGFloat) {
+        guard let player, let body = player.physicsBody else { return }
+
+        if abs(axis) > 0.1 {
+            facingRight = axis > 0
+        }
+        player.xScale = abs(player.xScale) * (facingRight ? 1 : -1)
+
+        let grounded = groundedContacts > 0
+        if !grounded {
+            let airKey = body.velocity.dy >= 0 ? "jump" : "fall"
+            if playerAnimKey != airKey {
+                playerAnimKey = airKey
+                player.removeAction(forKey: "anim")
+                player.texture = body.velocity.dy >= 0 ? playerJumpTexture : playerFallTexture
+            }
+            return
+        }
+
+        if abs(axis) > 0.1, !playerRunFrames.isEmpty {
+            guard playerAnimKey != "run" else { return }
+            playerAnimKey = "run"
+            SpriteSheet.animate(player, textures: playerRunFrames, timePerFrame: 0.07, key: "anim")
+        } else if !playerIdleFrames.isEmpty {
+            guard playerAnimKey != "idle" else { return }
+            playerAnimKey = "idle"
+            SpriteSheet.animate(player, textures: playerIdleFrames, timePerFrame: 0.12, key: "anim")
+        }
+    }
+
     private func updateEnemyPatrol() {
         guard let enemy, let body = enemy.physicsBody else { return }
         let dir = (enemy.userData?["dir"] as? CGFloat) ?? 1
         let minX = (enemy.userData?["minX"] as? CGFloat) ?? 900
         let maxX = (enemy.userData?["maxX"] as? CGFloat) ?? 1200
         body.velocity.dx = dir * 90
+        enemy.xScale = abs(enemy.xScale) * (dir >= 0 ? -1 : 1)
 
         if enemy.position.x <= minX {
             enemy.userData?["dir"] = CGFloat(1)

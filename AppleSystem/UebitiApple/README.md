@@ -20,8 +20,11 @@ open AppleSystem/UebitiApple/UebitiApple.xcodeproj
 - Menu → Jogar
 - Controles touch: ◀ ▶ + Pulo (safe area)
 - Fase piloto: plataformas, 6 maçãs, 1 inimigo (stomp), GOAL no fim
+- Texturas Pixel Adventure (Ninja Frog / Apple / AngryPig / terrain) via Asset Catalog
 - Score / game over / fase completa
 - Submit de high score via Game Center quando autenticado (`uebiti_high_score`)
+
+Fontes PNG: [`../GameAssets/`](../GameAssets/) (subset; **licença Incerto** — só testes locais).
 
 ## Build Simulator
 
@@ -34,4 +37,4 @@ xcodebuild -project AppleSystem/UebitiApple/UebitiApple.xcodeproj \
 
 ## Próximo
 
-Portar mais fases/assets do Unity; leaderboards/achievements no App Store Connect.
+Mais frames/fases; leaderboards/achievements no App Store Connect; confirmar licenças antes de App Store.

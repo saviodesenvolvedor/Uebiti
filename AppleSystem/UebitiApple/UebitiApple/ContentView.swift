@@ -48,7 +48,7 @@ struct ContentView: View {
                 .font(.system(size: 48, weight: .black, design: .rounded))
                 .foregroundStyle(.white)
                 .shadow(radius: 6)
-            Text("MVP SpriteKit · toque para jogar")
+            Text("MVP SpriteKit · assets Pixel Adventure")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white.opacity(0.9))
             Text(gameCenter.isAuthenticated ? "Game Center conectado" : "Game Center offline / Simulator")
