@@ -66,12 +66,30 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         physicsWorld.gravity = CGVector(dx: 0, dy: -14)
         physicsWorld.contactDelegate = self
         anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        // Keep authored landscape size; do not let SKView reshape physics mid-rotation.
+        scaleMode = .aspectFill
 
         cameraNode = SKCameraNode()
         camera = cameraNode
         addChild(cameraNode)
 
         rebuildLevelIfNeeded(force: true)
+    }
+
+    override func didChangeSize(_ oldSize: CGSize) {
+        guard cameraNode != nil else { return }
+        // Prefer landscape metrics even if a transient portrait bounds arrives.
+        let viewHeight = landscapeHeight
+        cameraNode.position.y = viewHeight / 2
+    }
+
+    /// Logical playfield height in landscape (ignores transient portrait view bounds).
+    private var landscapeHeight: CGFloat {
+        max(min(size.width, size.height), 320)
+    }
+
+    private var landscapeWidth: CGFloat {
+        max(max(size.width, size.height), 568)
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -93,10 +111,14 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         updatePlayerAnimation(axis: axis)
 
-        let camX = min(max(player.position.x, size.width / 2), levelWidth - size.width / 2)
-        cameraNode.position = CGPoint(x: camX, y: size.height / 2)
+        let viewWidth = landscapeWidth
+        let viewHeight = landscapeHeight
+        let camX = min(max(player.position.x, viewWidth / 2), levelWidth - viewWidth / 2)
+        cameraNode.position = CGPoint(x: camX, y: viewHeight / 2)
 
-        if player.position.y < -120 {
+        // Kill if below world floor or below the visible camera bottom (catches tunneling).
+        let cameraBottom = cameraNode.position.y - viewHeight / 2
+        if player.position.y < -40 || player.position.y < cameraBottom - 60 {
             failLevel()
         }
 
@@ -127,7 +149,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         buildGoal()
         buildPlayer()
 
-        cameraNode.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        cameraNode.position = CGPoint(x: landscapeWidth / 2, y: landscapeHeight / 2)
     }
 
     private func buildBackground() {
@@ -363,9 +385,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         if mask == Category.player | Category.apple {
             let appleNode = contact.bodyA.categoryBitMask == Category.apple ? contact.bodyA.node : contact.bodyB.node
             appleNode?.removeFromParent()
-            Task { @MainActor in
-                session?.addAppleScore(10)
-            }
+            session?.addAppleScore(10)
             return
         }
 
@@ -389,9 +409,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             enemyBody.removeFromParent()
             enemy = nil
             player.physicsBody?.velocity.dy = 280
-            Task { @MainActor in
-                session?.addStompScore(25)
-            }
+            session?.addStompScore(25)
         } else {
             failLevel()
         }
@@ -401,18 +419,19 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         guard !isDead, !didFinish else { return }
         isDead = true
         player?.physicsBody?.velocity = .zero
-        Task { @MainActor in
-            session?.fail()
-        }
+        player?.physicsBody?.isDynamic = false
+        // Call synchronously — SKView runs on main; async Task could drop the overlay.
+        session?.fail()
     }
 
     private func finishLevel() {
         guard !didFinish, !isDead else { return }
         didFinish = true
         player?.physicsBody?.velocity = .zero
+        player?.physicsBody?.isDynamic = false
+        let points = session?.score ?? 0
+        session?.completeLevel()
         Task { @MainActor in
-            let points = session?.score ?? 0
-            session?.completeLevel()
             await gameCenter?.submitHighScore(points)
         }
     }

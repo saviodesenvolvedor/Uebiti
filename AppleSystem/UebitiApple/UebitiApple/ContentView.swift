@@ -8,40 +8,66 @@ struct ContentView: View {
     @State private var scene = makeBaseScene()
 
     var body: some View {
-        ZStack {
-            SpriteView(scene: scene)
-                .ignoresSafeArea()
-                .onAppear {
-                    forceLandscape()
-                    bindScene()
-                }
-                .onChange(of: session.levelSeed) { _, _ in
-                    bindScene()
-                }
+        GeometryReader { geo in
+            let landscapeSize = Self.landscapeSize(from: geo.size)
 
-            switch session.phase {
-            case .menu:
-                menuOverlay
-            case .playing:
-                playingHUD
-            case .gameOver:
-                endOverlay(
-                    title: "Game Over",
-                    subtitle: "Score \(session.score) · Maçãs \(session.applesCollected)",
-                    primary: "Tentar de novo",
-                    secondary: "Menu"
-                )
-            case .levelComplete:
-                endOverlay(
-                    title: "Fase completa!",
-                    subtitle: "Score \(session.score) · Maçãs \(session.applesCollected)",
-                    primary: "Jogar de novo",
-                    secondary: "Menu"
-                )
+            ZStack {
+                SpriteView(scene: scene)
+                    .ignoresSafeArea()
+                    .onAppear {
+                        forceLandscape()
+                        syncSceneSize(landscapeSize)
+                        bindScene()
+                    }
+                    .onChange(of: geo.size) { _, newSize in
+                        syncSceneSize(Self.landscapeSize(from: newSize))
+                    }
+                    .onChange(of: session.levelSeed) { _, _ in
+                        bindScene()
+                    }
+
+                switch session.phase {
+                case .menu:
+                    menuOverlay
+                case .playing:
+                    playingHUD
+                case .gameOver:
+                    endOverlay(
+                        title: "Game Over",
+                        subtitle: "Score \(session.score) · Maçãs \(session.applesCollected)",
+                        primary: "Tentar de novo",
+                        secondary: "Menu"
+                    )
+                case .levelComplete:
+                    endOverlay(
+                        title: "Fase completa!",
+                        subtitle: "Score \(session.score) · Maçãs \(session.applesCollected)",
+                        primary: "Jogar de novo",
+                        secondary: "Menu"
+                    )
+                }
             }
         }
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
+    }
+
+    /// Always width ≥ height so physics/layout stay landscape even during rotation transitions.
+    private static func landscapeSize(from size: CGSize) -> CGSize {
+        let width = max(size.width, size.height)
+        let height = min(size.width, size.height)
+        if width < 2 || height < 2 {
+            return CGSize(width: 844, height: 390)
+        }
+        return CGSize(width: width, height: height)
+    }
+
+    private func syncSceneSize(_ size: CGSize) {
+        guard size.width > 1, size.height > 1 else { return }
+        if abs(scene.size.width - size.width) > 0.5 || abs(scene.size.height - size.height) > 0.5 {
+            scene.size = size
+        }
+        scene.scaleMode = .aspectFill
     }
 
     /// Asks the window scene to present in landscape as soon as the game UI appears.
@@ -166,13 +192,13 @@ struct ContentView: View {
     private func bindScene() {
         scene.gameCenter = gameCenter
         scene.session = session
-        scene.scaleMode = .resizeFill
+        scene.scaleMode = .aspectFill
     }
 
     private static func makeBaseScene() -> GameScene {
-        // Landscape baseline (iPhone logical points); SpriteView uses .resizeFill.
+        // Landscape baseline; GeometryReader keeps size width≥height at runtime.
         let scene = GameScene(size: CGSize(width: 844, height: 390))
-        scene.scaleMode = .resizeFill
+        scene.scaleMode = .aspectFill
         return scene
     }
 }
