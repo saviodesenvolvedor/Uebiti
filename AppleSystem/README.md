@@ -1,5 +1,16 @@
 # AppleSystem
 
-Pasta destinada às versões do Uebiti para produtos Apple (iOS, iPadOS, macOS, tvOS, etc.).
+Pasta das versões do Uebiti para produtos Apple (iOS, iPadOS, macOS, tvOS, etc.).
 
-Conteúdo específico de build, configuração e adaptação para a plataforma Apple deve viver aqui.
+## Projeto iOS
+
+Abra o Xcode com:
+
+```bash
+open AppleSystem/UebitiApple/UebitiApple.xcodeproj
+```
+
+Detalhes: [UebitiApple/README.md](UebitiApple/README.md).
+
+- Bundle ID: `com.jrcarreiro.uebiti`
+- Stack: SwiftUI + SpriteKit + GameKit (Game Center)
