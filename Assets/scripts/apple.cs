@@ -14,7 +14,6 @@ public class apple : MonoBehaviour
     {
         sr = GetComponent<SpriteRenderer>();
         circle = GetComponent<CircleCollider2D>();
-        GameController.instance.totalScore = 0;
     }
 
     // Update is called once per frame
